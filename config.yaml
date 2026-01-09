@@ -1,0 +1,64 @@
+# UGV Collision Avoidance Auto-Annotation Configuration
+
+# Object Detection Settings
+detection:
+  model: "yolov8n.pt"  # Options: yolov8n.pt (fast), yolov8s.pt, yolov8m.pt (accurate)
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+  device: "cpu"  # Options: cpu, cuda, mps
+
+# Classes to detect (COCO dataset classes relevant for collision avoidance)
+classes:
+  person: 0
+  bicycle: 1
+  car: 2
+  motorcycle: 3
+  bus: 5
+  truck: 7
+  traffic_light: 9
+  stop_sign: 11
+  bench: 13
+  bird: 14
+  cat: 15
+  dog: 16
+  horse: 17
+  sheep: 18
+  cow: 19
+  elephant: 20
+  bear: 21
+  zebra: 22
+  giraffe: 23
+
+# Tracking Settings
+tracking:
+  enabled: true
+  max_disappeared: 30  # Max frames an object can be "missing" before deletion
+  max_distance: 100    # Max pixel distance to match object between frames
+
+# Dataset splits
+splits:
+  - train
+  - eval
+train_ratio: 0.8  # If using automatic split utility
+
+# Output Settings
+output:
+  formats:
+    - json
+    - xml
+    - csv
+  save_annotated_video: true
+  annotated_video_fps: 30
+
+# Processing Settings
+processing:
+  frame_skip: 1  # Process every Nth frame (1 = every frame)
+  max_workers: 4  # Number of parallel workers (set to 1 to disable parallel processing)
+  batch_size: 30  # Frames per batch for parallel processing
+
+# Paths
+paths:
+  input_videos: "datasets/raw_videos"
+  output_annotations: "datasets/annotations"
+  output_videos: "datasets/annotated_videos"
+  model_cache: "models"

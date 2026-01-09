@@ -1,0 +1,12 @@
+__pycache__/
+*.mp4
+*.avi
+*.mov
+*.mkv
+datasets/frames/*
+datasets/labels/*
+datasets/csv_metadata/*
+!datasets/frames/.gitkeep
+!datasets/labels/.gitkeep
+!datasets/csv_metadata/.gitkeep
+.active_user_workspace/
