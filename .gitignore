@@ -3,10 +3,30 @@ __pycache__/
 *.avi
 *.mov
 *.mkv
+*.pt
+*.engine
+*.onnx
+
+# Datasets
 datasets/frames/*
 datasets/labels/*
 datasets/csv_metadata/*
+datasets/annotations/*
+datasets/annotated_videos/*
+datasets/raw_videos/*
+datasets/yolo_dataset/*
+datasets/test dataset/*
+
 !datasets/frames/.gitkeep
 !datasets/labels/.gitkeep
 !datasets/csv_metadata/.gitkeep
+!datasets/raw_videos/.gitkeep
+!datasets/annotations/.gitkeep
+
+# Models and Runs
+models/
+runs/
 .active_user_workspace/
+.vscode/
+wandb/
+

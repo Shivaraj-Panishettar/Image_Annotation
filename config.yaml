@@ -1,64 +1,78 @@
-# UGV Collision Avoidance Auto-Annotation Configuration
+# ╭────────────────────────────╮
+# │  AUTO-ANNOTATION SETTINGS  │
+# ╰────────────────────────────╯
 
-# Object Detection Settings
-detection:
-  model: "yolov8n.pt"  # Options: yolov8n.pt (fast), yolov8s.pt, yolov8m.pt (accurate)
-  confidence_threshold: 0.25
-  iou_threshold: 0.45
-  device: "cpu"  # Options: cpu, cuda, mps
-
-# Classes to detect (COCO dataset classes relevant for collision avoidance)
+# 1. WHAT SHOULD WE DETECT? -------------
+# List the things you want to find. Be sure to use the correct Class IDs!
+# (For COCO models like yolov8n, 0=person, 2=car, 5=bus, etc.)
 classes:
-  person: 0
-  bicycle: 1
-  car: 2
-  motorcycle: 3
-  bus: 5
-  truck: 7
-  traffic_light: 9
-  stop_sign: 11
-  bench: 13
-  bird: 14
-  cat: 15
-  dog: 16
-  horse: 17
-  sheep: 18
-  cow: 19
-  elephant: 20
-  bear: 21
-  zebra: 22
-  giraffe: 23
+  2: car
+  5: bus
+  7: truck
+  0: person  # Added pedestrian
 
-# Tracking Settings
-tracking:
-  enabled: true
-  max_disappeared: 30  # Max frames an object can be "missing" before deletion
-  max_distance: 100    # Max pixel distance to match object between frames
+# 2. VIDEO PROCESSING -------------------
+# How carefully should we scan the video?
+processing:
+  frame_skip: 5      # 1 = Check every single frame (Slow & accurate)
+                     # 5 = Check every 5th frame (Fast, good for basic data)
+  
+  max_workers: 4     # How many CPU cores to use (speed up processing)
+  batch_size: 30     # How many frames to process at once
 
-# Dataset splits
-splits:
-  - train
-  - eval
-train_ratio: 0.8  # If using automatic split utility
+# 3. AI BRAIN SETTINGS ------------------
+detection:
+  model: "yolov8n.pt"  # Which brain to use?
+                       # "yolov8n.pt" -> Nano (Super fast, less accurate)
+                       # "yolov8m.pt" -> Medium (Balanced)
+                       # "yolov8x.pt" -> X-Large (Slow, very smart)
 
-# Output Settings
+  confidence_threshold: 0.25  # How sure does the AI need to be? (0.0 to 1.0)
+                              # 0.25 means "I'm 25% sure this is a car"
+
+  iou_threshold: 0.45         # Overlap setting (keep default usually)
+  
+  device: "cpu"        # "cpu"  -> Works on any computer
+                       # "cuda" -> Requires NVIDIA GPU (Much faster!)
+                       # "mps"  -> For Mac M1/M2 chips
+
+# 4. EXPORT SETTINGS --------------------
 output:
   formats:
-    - json
-    - xml
-    - csv
-  save_annotated_video: true
-  annotated_video_fps: 30
+    - json   # Good for web apps & detailed analysis
+    - xml    # Old school (Pascal VOC style)
+    - csv    # Great for spreadsheets & VLM training
+  
+  save_annotated_video: true  # Create a video showing the bounding boxes?
+  annotated_video_fps: 30     # Speed of the output video
 
-# Processing Settings
-processing:
-  frame_skip: 1  # Process every Nth frame (1 = every frame)
-  max_workers: 4  # Number of parallel workers (set to 1 to disable parallel processing)
-  batch_size: 30  # Frames per batch for parallel processing
+# 5. TRACKING (OPTIONAL) ----------------
+# Keeps track of "Car #1" vs "Car #2" across frames.
+tracking:
+  enabled: true
+  max_disappeared: 30  # If an object is gone for 30 frames, forget it.
+  max_distance: 100    # If it moves more than 100px, treat as new object.
 
-# Paths
+# ---------------------------------------
+# SYSTEM PATHS (Recommended to keep default)
+# Structure: data/train/videos, data/train/images, etc.
+
+# Dataset splits to process
+splits:
+  - train
+  - val   # Changed from 'eval' to standard 'val'
+  - test
+
+# Base directory
+data_root: "data"
+
+# Subdirectory names (inside each split)
+dirs:
+  videos: "videos"
+  images: "images"
+  labels: "labels"
+  annotations: "annotations"
+  visualization: "visualization"
+
 paths:
-  input_videos: "datasets/raw_videos"
-  output_annotations: "datasets/annotations"
-  output_videos: "datasets/annotated_videos"
   model_cache: "models"

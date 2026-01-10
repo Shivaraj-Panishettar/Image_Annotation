@@ -1,5 +1,12 @@
 """
-Utility functions for UGV collision avoidance auto-annotation.
+🛠️  UTILITIES TOOLBOX 🛠️ 
+-------------------------
+Helper functions that do the boring work:
+- Creating directories
+- Reading config files
+- Saving data to JSON/CSV
+- Drawing boxes on images
+- Simple object tracking logic
 """
 
 import os
@@ -19,9 +26,49 @@ def load_config(config_path: str = "config.yaml") -> Dict:
         return yaml.safe_load(f)
 
 
+
+def setup_logging(name="root", level="INFO"):
+    """Configure logging."""
+    import logging
+    # Handle if first arg is actually a level name (legacy support or confusion)
+    if name in ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]:
+        level = name
+        name = "root"
+        
+    try:
+        log_level = getattr(logging, level.upper())
+    except AttributeError:
+        # Fallback if specific level string is invalid (e.g. passed a weird name)
+        log_level = logging.INFO
+        
+    logging.basicConfig(
+        level=log_level,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"
+    )
+    return logging.getLogger(name)
+
+
 def ensure_dir(directory: str) -> None:
     """Create directory if it doesn't exist."""
     Path(directory).mkdir(parents=True, exist_ok=True)
+
+
+def get_video_files(input_dir: str, extensions: List[str] = None) -> List[str]:
+    """Find all video files in directory recursively."""
+    if extensions is None:
+        extensions = ['.mp4', '.avi', '.mov', '.mkv']
+    
+    files = []
+    for ext in extensions:
+        files.extend([str(p) for p in Path(input_dir).rglob(f"*{ext}")])
+    return files
+
+
+def get_frame_filename(video_name: str, frame_idx: int) -> str:
+    """Generate standardized frame filename."""
+    return f"{video_name}_frame_{frame_idx:06d}.jpg"
+
 
 
 def get_video_properties(video_path: str) -> Dict[str, Any]:
@@ -237,6 +284,45 @@ def save_annotations_xml(annotations: List[Dict], output_path: str, video_name: 
     
     tree = ElementTree(root)
     tree.write(output_path, encoding="utf-8", xml_declaration=True)
+
+
+def save_yolo_label(detections: List[Dict], output_path: str, img_width: int, img_height: int, class_map: Dict[str, int]) -> None:
+    """
+    Save annotations in YOLO format (.txt).
+    Format: <class_id> <x_center> <y_center> <width> <height> (all normalized 0-1)
+    """
+    lines = []
+    for det in detections:
+        class_name = det["class"]
+        if class_name not in class_map:
+            continue
+            
+        class_id = class_map[class_name]
+        x1, y1, x2, y2 = det["bbox"]
+        
+        # Calculate normalized center and size
+        # x1, y1, x2, y2 are absolute pixels
+        w = x2 - x1
+        h = y2 - y1
+        cx = x1 + (w / 2)
+        cy = y1 + (h / 2)
+        
+        # Normalize
+        norm_cx = cx / img_width
+        norm_cy = cy / img_height
+        norm_w = w / img_width
+        norm_h = h / img_height
+        
+        # Clamp to [0, 1] just in case
+        norm_cx = max(0.0, min(1.0, norm_cx))
+        norm_cy = max(0.0, min(1.0, norm_cy))
+        norm_w = max(0.0, min(1.0, norm_w))
+        norm_h = max(0.0, min(1.0, norm_h))
+        
+        lines.append(f"{class_id} {norm_cx:.6f} {norm_cy:.6f} {norm_w:.6f} {norm_h:.6f}")
+        
+    with open(output_path, 'w') as f:
+        f.write('\n'.join(lines))
 
 
 def draw_annotations(frame: np.ndarray, objects: List[Dict], tracker_info: Dict = None) -> np.ndarray:

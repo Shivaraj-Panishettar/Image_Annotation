@@ -32,73 +32,80 @@ except ImportError:
 from utils import (
     load_config, ensure_dir, get_video_properties,
     CentroidTracker, save_annotations_json, save_annotations_csv,
-    save_annotations_xml, draw_annotations
+    save_annotations_xml, draw_annotations, save_yolo_label
 )
 
 
 class VideoAnnotator:
-    """Main class for video annotation."""
+    """
+    🤖 The Brain of the Operation
+    This class handles the actual "seeing" part. It loads the AI model (YOLO)
+    and processes videos frame-by-frame.
+    """
     
     def __init__(self, config: Dict):
         """
-        Initialize the annotator.
+        Wake up the AI! 
+        This loads the YOLO model into memory so it's ready to detect objects.
         
         Args:
-            config: Configuration dictionary from config.yaml
+            config: A dictionary containing settings from config.yaml
         """
         self.config = config
         
-        # Load YOLO model
+        # 1. Load the AI Model (YOLO)
+        # We download the model weights (like 'yolov8n.pt') if you don't have them.
         model_path = config['detection']['model']
         model_cache = config['paths']['model_cache']
         ensure_dir(model_cache)
         
-        print(f"Loading YOLO model: {model_path}")
+        print(f"🧠 Loading AI Model: {model_path}...")
         self.model = YOLO(model_path)
         
-        # Set device
+        # 2. Setup Processing Hardware
+        # 'cpu' is slower but works everywhere. 'cuda' needs an NVIDIA GPU (super fast).
         self.device = config['detection']['device']
         
-        # Detection thresholds
+        # 3. Sensitivity Settings
+        # Confidence: How sure the AI needs to be (0.25 = 25% sure).
+        # IoU: How strictly we separate overlapping boxes.
         self.conf_threshold = config['detection']['confidence_threshold']
         self.iou_threshold = config['detection']['iou_threshold']
         
-        # Get class mapping
-        self.classes_to_detect = list(config['classes'].values())
+        # 4. What are we looking for?
+        # We only look for the classes listed in your config.yaml
+        self.classes_to_detect = list(config['classes'].keys())
         
     def detect_objects(self, frame: cv2.Mat) -> List[Dict]:
         """
-        Run object detection on a single frame.
+        👀 Look at a single picture (frame) and find stuff.
         
-        Args:
-            frame: Input frame (numpy array)
-            
-        Returns:
-            List of detected objects with class, bbox, confidence
+        This calls the YOLO model. It gives back a list of everything it found.
         """
         results = self.model.predict(
             frame,
             conf=self.conf_threshold,
             iou=self.iou_threshold,
-            classes=self.classes_to_detect,
             device=self.device,
             verbose=False
         )
         
         detections = []
         
-        # Parse results
+        # The model returns a lot of technical data. We simplify it here.
         for result in results:
             boxes = result.boxes
             for box in boxes:
-                # Get box coordinates
+                # 1. Get the box coordinates (Top-Left x/y, Bottom-Right x/y)
                 x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
                 
-                # Get class and confidence
+                # 2. What kind of object is it? (car? person?)
                 cls_id = int(box.cls[0].cpu().numpy())
+                
+                # 3. How confident is the AI? (0.0 to 1.0)
                 conf = float(box.conf[0].cpu().numpy())
                 
-                # Get class name from YOLO model
+                # Get the human-readable name (e.g., "car")
                 class_name = self.model.names[cls_id]
                 
                 detections.append({
@@ -117,19 +124,25 @@ class VideoAnnotator:
         save_video: bool = True
     ) -> str:
         """
-        Process a single video or image and generate annotations.
+        🎬 The Main Loop: Video -> Frames -> AI -> Annotations
+        
+        This takes a video file, watches it frame-by-frame, finds objects,
+        and saves the results to files.
         """
         is_image = Path(video_path).suffix.lower() in ['.jpg', '.jpeg', '.png']
         video_name = Path(video_path).stem
         
+        # Special case: If input is just an image, handle it simply
         if is_image:
-            print(f"\nProcessing Image: {video_name}")
+            print(f"\n🖼️  Processing Single Image: {video_name}")
             frame = cv2.imread(video_path)
             if frame is None:
-                print(f"ERROR: Could not read image {video_path}")
+                print(f"❌ ERROR: Could not read image {video_path}")
                 return None
             
             detections = self.detect_objects(frame)
+            
+            # Create a simple "1-frame" annotation
             all_annotations = [{
                 "frame_id": 0,
                 "timestamp": 0.0,
@@ -139,15 +152,37 @@ class VideoAnnotator:
             
             # Save visual result if requested
             if save_video:
-                output_img_dir = os.path.join(self.config['paths']['output_videos'], "annotated_images")
-                ensure_dir(output_img_dir)
+                # If we have a split directory, save there. Otherwise save to output_dir/annotated_images
+                if hasattr(self, 'split_dir') and self.split_dir:
+                    viz_dir = os.path.join(self.split_dir, self.config['dirs']['visualization'])
+                else:
+                    viz_dir = os.path.join(output_dir, "visualization")
+                
+                ensure_dir(viz_dir)
                 annotated_frame = draw_annotations(frame, detections)
-                cv2.imwrite(os.path.join(output_img_dir, f"{video_name}_annotated.jpg"), annotated_frame)
+                cv2.imwrite(os.path.join(viz_dir, f"{video_name}_annotated.jpg"), annotated_frame)
             
-            # Save annotations
+            # Save data (JSON, CSV, YOLO)
             ensure_dir(output_dir)
+            
+            # JSON
             save_annotations_json(all_annotations, os.path.join(output_dir, f"{video_name}.json"))
-            save_annotations_csv(all_annotations, os.path.join(output_dir, f"{video_name}.csv"))
+            
+            # YOLO (.txt) - This is what we really want for training!
+            # We need to map class names back to IDs
+            # config['classes'] is {id: name}, so we flip it.
+            name_to_id = {v: k for k, v in self.config['classes'].items()}
+            
+            # Determine labels output dir
+            if hasattr(self, 'split_dir') and self.split_dir:
+                labels_dir = os.path.join(self.split_dir, self.config['dirs']['labels'])
+            else:
+                labels_dir = os.path.join(output_dir, "../labels") # Fallback attempt
+                
+            ensure_dir(labels_dir)
+            h, w = frame.shape[:2]
+            save_yolo_label(detections, os.path.join(labels_dir, f"{video_name}.txt"), w, h, name_to_id)
+
             return os.path.join(output_dir, f"{video_name}.json")
 
         # Standard video processing logic below...
@@ -242,8 +277,10 @@ class VideoAnnotator:
                 frame_idx += 1
                 pbar.update(1)
         
-        # Cleanup
-        cap.release()
+        if video_writer:
+            video_writer.release()
+            print(f"Saved annotated video: {output_video_path}")
+        
         if video_writer:
             video_writer.release()
             print(f"Saved annotated video: {output_video_path}")
@@ -271,7 +308,8 @@ class VideoAnnotator:
                 output_files.append(output_path)
                 print(f"Saved XML: {output_path}")
         
-        return output_files[0] if output_files else None
+        return output_files[0] if output_files else None 
+
 
 
 def process_single_video(args: Tuple) -> Dict:
@@ -279,15 +317,17 @@ def process_single_video(args: Tuple) -> Dict:
     Process a single video (for parallel processing).
     
     Args:
-        args: Tuple of (video_path, config, output_dir, enable_tracking, save_video)
+        args: Tuple of (video_path, config, output_dir, enable_tracking, save_video, split_dir)
         
     Returns:
         Dictionary with processing results
     """
-    video_path, config, output_dir, enable_tracking, save_video = args
+    video_path, config, output_dir, enable_tracking, save_video, split_dir = args
     
     try:
         annotator = VideoAnnotator(config)
+        if split_dir:
+            annotator.split_dir = split_dir
         output_file = annotator.annotate_video(
             video_path, output_dir, enable_tracking, save_video
         )
@@ -317,6 +357,8 @@ def main():
                        help="Don't save annotated video")
     parser.add_argument("--parallel", "-p", type=int, default=1,
                        help="Number of parallel workers (default: 1)")
+    
+    parser.add_argument("--split_dir", help="Root directory for the current split (e.g., data/train) for organizing outputs")
     
     args = parser.parse_args()
     
@@ -353,6 +395,7 @@ def main():
     
     enable_tracking = not args.no_tracking
     save_video = not args.no_video
+    split_dir = args.split_dir
     
     # Process videos
     start_time = time.time()
@@ -362,7 +405,7 @@ def main():
         print(f"Using {args.parallel} parallel workers")
         
         tasks = [
-            (vf, config, output_dir, enable_tracking, save_video)
+            (vf, config, output_dir, enable_tracking, save_video, split_dir)
             for vf in video_files
         ]
         
@@ -378,6 +421,9 @@ def main():
     else:
         # Sequential processing
         annotator = VideoAnnotator(config)
+        if split_dir:
+            annotator.split_dir = split_dir
+            
         for video_file in video_files:
             try:
                 annotator.annotate_video(video_file, output_dir, enable_tracking, save_video)

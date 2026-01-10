@@ -1,67 +1,88 @@
-# UGV Collision Avoidance Auto-Annotation Pipeline
+# Auto-Annotation Tool for Video Datasets
 
-This project provides a robust, production-grade pipeline for automating collision avoidance annotations. It is designed to work seamlessly across different workstations with a single "One-Click" command.
+A powerful, automated pipeline to generate object detection and tracking annotations from raw video footage.
+Designed for ease of use: **Just drop your videos in, run one command, and get a complete dataset.**
 
-## 🚀 One-Click Pipeline (Recommended)
+## 🚀 Key Features
 
-The easiest way to process your video is to use the master script. It handles everything: finding the video, extracting frames, runing detection/tracking, and generating all data formats.
+- **Automated Object Detection**: Uses YOLOv8 (auto-downloads models).
+- **Structure**: Automatically stays organized in a `data/` folder structure.
+- **Multi-Format Export**:
+    - **YOLO** (`.txt`) - Ready for training.
+    - **JSON** - Full metadata.
+    - **CSV** - Flattened statistics.
+    - **XML** - Pascal VOC style.
+- **Visual Validation**: See exactly what the AI detected with overlaid bounding boxes.
 
-```bash
-# 1. Install dependencies
-pip install -r requirements.txt
+## 📂 Simplified Project Structure
 
-# 2. Run the full pipeline
-python run_full_annotation.py
+The tool organizes everything into a single `data/` folder for you:
+
+```
+data/
+├── train/
+│   ├── videos/        <-- INPUT: Put your training videos here
+│   ├── images/        <-- OUTPUT: Extracted frames
+│   ├── labels/        <-- OUTPUT: YOLO .txt files (for training)
+│   ├── annotations/   <-- OUTPUT: JSON/CSV files (metadata)
+│   └── visualization/ <-- OUTPUT: Annotated videos/images
+│
+├── val/               <-- Same structure for validation data
+│   ├── videos/
+│   └── ...
+│
+└── test/              <-- Same structure for testing data
 ```
 
-### What this script does:
-1.  **Frame Extraction**: Converts your video (e.g., `Collision.mp4`) into high-quality images.
-2.  **Object Detection**: Uses YOLOv8 to identify cars, trucks, pedestrians, and obstacles.
-3.  **Obstacle Tracking**: Assigns unique IDs to objects so you can track them across frames.
-4.  **Multi-Format Export**: Generates `JSON`, `XML`, and `CSV` files ready for VLM/VLA training.
-5.  **Visual Verification**: Saves annotated images with bounding boxes drawn.
+## 🛠️ Setup
 
----
-
-## 📂 Project Structure
-
-- **`run_full_annotation.py`**: The main entry point for the pipeline.
-- **`annotate_video.py`**: Core engine for detection and tracking (supports video & images).
-- **`scripts/01_extract_frames.py`**: Tool for converting video to frame sequences.
-- **`datasets/`**:
-  - `annotations/`: Where your CSV/JSON/XML data files are saved.
-  - `frames/`: Where the extracted image sequences are stored.
-  - `annotated_videos/`: Visual results with bounding boxes.
-- **`config.yaml`**: centralized configuration for detection thresholds and path management.
-
-## 📦 Shifting to a New Machine
-
-This project is fully portable and "Git-ready". To deploy on a different Linux or Windows workstation:
-
-1.  **Copy the folder** (excluding large video files if preferred).
-2.  **Ensure Python is installed** (3.8+).
-3.  **Run Pipeline**:
+1.  **Clone the repository**
+2.  **Install dependencies**:
     ```bash
     pip install -r requirements.txt
-    python run_full_annotation.py
     ```
 
-## 📊 CSV Format for VLM Training
+## 🚦 Usage in 3 Steps
 
-The CSV output in `datasets/annotations/` is structured specifically for Vision-Language Model training:
+### 1. Run the script once to create folders
+```bash
+python run_full_annotation.py
+```
+*It will create the `data/` folder structure for you and then exit.*
 
-| Column | Description |
-| :--- | :--- |
-| `frame_id` | Sequential ID of the frame |
-| `timestamp_sec` | Exact time code in the video |
-| `object_id` | Persistent ID (tracking) across frames |
-| `class` | Object type (car, pedestrian, etc.) |
-| `center_x/y` | Normalized coordinates of object center |
-| `height/width` | Dimensions of the bounding box |
+### 2. Add your Data
+Drop your video files (`.mp4`, `.avi`, etc.) into:
+-   `data/train/videos/`
+-   `data/val/videos/`
 
-## 🛠️ Configuration
+### 3. Run the script again
+```bash
+python run_full_annotation.py
+```
+*Sit back and relax! The tool will:*
+1.  Extract frames from your videos.
+2.  Detect objects using AI.
+3.  Save all annotations and visual proofs in the corresponding folders.
 
-You can tune the pipeline behavior in `config.yaml`:
-- **`frame_skip`**: Extract every Nth frame (default 30 for 1fps).
-- **`model`**: Choose from `yolov8n.pt` (fast) to `yolov8m.pt` (accurate).
-- **`device`**: Set to `cpu` or `cuda` (if you have an NVIDIA GPU).
+## ⚙️ Configuration (Optional)
+
+Check `config.yaml` if you want to change:
+-   **Classes**: What objects to detect (car, person, etc.).
+-   **Model**: Use a stronger model (e.g., `yolov8m.pt`) for better accuracy.
+-   **Frame Skip**: Process fewer frames to save time.
+
+## � Testing
+ 
+This project includes a robust test suite to ensure stability. You can verify the entire pipeline (frame extraction -> detection -> export) by running:
+ 
+```bash
+python -m unittest tests/test_pipeline.py
+```
+ 
+## �🤝 Contributing
+
+Open source and ready for your contributions! Fork and submit a PR.
+
+## 📄 License
+
+[MIT License](LICENSE)
