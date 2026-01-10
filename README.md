@@ -71,7 +71,7 @@ Check `config.yaml` if you want to change:
 -   **Model**: Use a stronger model (e.g., `yolov8m.pt`) for better accuracy.
 -   **Frame Skip**: Process fewer frames to save time.
 
-## � Testing
+## 🧪 Testing
  
 This project includes a robust test suite to ensure stability. You can verify the entire pipeline (frame extraction -> detection -> export) by running:
  
@@ -79,7 +79,7 @@ This project includes a robust test suite to ensure stability. You can verify th
 python -m unittest tests/test_pipeline.py
 ```
  
-## �🤝 Contributing
+## 🤝 Contributing
 
 Open source and ready for your contributions! Fork and submit a PR.
 
