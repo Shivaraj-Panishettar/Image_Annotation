@@ -46,7 +46,7 @@ data/
 
 ### 1. Run the script once to create folders
 ```bash
-python run_full_annotation.py
+python3 run_full_annotation.py
 ```
 *It will create the `data/` folder structure for you and then exit.*
 
@@ -57,7 +57,7 @@ Drop your video files (`.mp4`, `.avi`, etc.) into:
 
 ### 3. Run the script again
 ```bash
-python run_full_annotation.py
+python3 run_full_annotation.py
 ```
 *Sit back and relax! The tool will:*
 1.  Extract frames from your videos.
@@ -76,7 +76,7 @@ Check `config.yaml` if you want to change:
 This project includes a robust test suite to ensure stability. You can verify the entire pipeline (frame extraction -> detection -> export) by running:
  
 ```bash
-python -m unittest tests/test_pipeline.py
+python3 -m unittest tests/test_pipeline.py
 ```
  
 ## 🤝 Contributing
