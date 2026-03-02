@@ -81,7 +81,7 @@ python3 -m unittest tests/test_pipeline.py
  
 ## 🤝 Contributing
 
-Open source and ready for your contributions! Fork and submit a PR.
+Open source and ready for your contributions! Fork and submit a PR...
 
 ## 📄 License
 
